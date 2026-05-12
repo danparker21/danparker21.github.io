@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Operating Model Axis Tool</title>
+  <style>
+    :root {
+      --geo-primary: #2563EB;
+      --geo-light:   #EFF6FF;
+      --geo-border:  #BFDBFE;
+      --geo-text:    #1D4ED8;
+      --mkt-primary: #7C3AED;
+      --mkt-light:   #F5F3FF;
+      --mkt-border:  #DDD6FE;
+      --mkt-text:    #6D28D9;
+      --cap-primary: #059669;
+      --cap-light:   #ECFDF5;
+      --cap-border:  #A7F3D0;
+      --cap-text:    #047857;
+      --root-bg:     #1E293B;
+      --root-text:   #F8FAFC;
+      --page-bg:     #F1F5F9;
+      --surface:     #FFFFFF;
+      --border:      #E2E8F0;
+      --text-primary:#1E293B;
+      --text-muted:  #64748B;
+      --radius:      8px;
+      --transition:  300ms ease;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--page-bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--root-bg);
+      color: var(--root-text);
+      padding: 1.5rem 2rem;
+    }
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    header p {
+      margin-top: 0.3rem;
+      font-size: 0.9rem;
+      color: #94A3B8;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 1.5rem;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* ── Sliders panel ── */
+    .sliders-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+    }
+    .sliders-panel h2 {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .feature-slider {
+      margin-bottom: 1.6rem;
+    }
+    .feature-slider:last-child { margin-bottom: 0; }
+
+    .feature-label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0.6rem;
+      color: var(--text-primary);
+    }
+
+    .slider-wrapper {
+      position: relative;
+    }
+
+    .zone-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .zone-labels span {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .zone-labels span:nth-child(1) { color: var(--geo-primary); }
+    .zone-labels span:nth-child(2) { color: var(--mkt-primary); text-align: center; flex: 1; }
+    .zone-labels span:nth-child(3) { color: var(--cap-primary); text-align: right; }
+
+    .track-bg {
+      position: relative;
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(
+        to right,
+        var(--geo-primary) 0%,
+        var(--geo-primary) 33%,
+        var(--mkt-primary) 33%,
+        var(--mkt-primary) 67%,
+        var(--cap-primary) 67%,
+        var(--cap-primary) 100%
+      );
+    }
+
+    .zone-divider {
+      position: absolute;
+      top: 0;
+      width: 2px;
+      height: 8px;
+      background: white;
+      opacity: 0.7;
+    }
+    .zone-divider-left  { left: calc(33% - 1px); }
+    .zone-divider-right { left: calc(67% - 1px); }
+
+    input[type="range"].axis-slider {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      transform: translateY(-50%);
+      width: 100%;
+      height: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    input[type="range"].axis-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: white;
+      border: 2px solid #475569;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+      cursor: grab;
+      transition: border-color var(--transition), transform 120ms ease;
+    }
+    input[type="range"].axis-slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.15);
+    }
+    input[type="range"].axis-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: white;
+      border: 2px solid #475569;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+      cursor: grab;
+    }
+    input[type="range"].axis-slider::-webkit-slider-runnable-track { background: transparent; }
+    input[type="range"].axis-slider::-moz-range-track { background: transparent; }
+
+    /* Focus ring */
+    input[type="range"].axis-slider:focus { outline: none; }
+    input[type="range"].axis-slider:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.4);
+    }
+
+    .badge-row {
+      position: relative;
+      height: 22px;
+      margin-top: 6px;
+    }
+    .axis-badge {
+      position: absolute;
+      transform: translateX(-50%);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: white;
+      padding: 2px 7px;
+      border-radius: 20px;
+      white-space: nowrap;
+      transition: left 80ms ease, background var(--transition);
+      pointer-events: none;
+    }
+
+    /* ── Org chart panel ── */
+    .orgchart-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+    .orgchart-panel h2 {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .orgchart {
+      position: relative;
+    }
+
+    /* Root node */
+    .oc-root-row {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 0;
+    }
+    .oc-root {
+      background: var(--root-bg);
+      color: var(--root-text);
+      border-radius: var(--radius);
+      padding: 0.65rem 1.4rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.01em;
+      display: inline-block;
+    }
+
+    /* SVG connector overlay */
+    .oc-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    /* Axis row */
+    .oc-axis-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.75rem;
+      margin-top: 0;
+    }
+    .oc-axis-node {
+      border-radius: var(--radius);
+      padding: 0.6rem 0.5rem;
+      font-weight: 700;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border: 2px solid;
+      text-align: center;
+    }
+    .oc-axis-node.geo {
+      background: var(--geo-light);
+      border-color: var(--geo-primary);
+      color: var(--geo-text);
+    }
+    .oc-axis-node.mkt {
+      background: var(--mkt-light);
+      border-color: var(--mkt-primary);
+      color: var(--mkt-text);
+    }
+    .oc-axis-node.cap {
+      background: var(--cap-light);
+      border-color: var(--cap-primary);
+      color: var(--cap-text);
+    }
+
+    /* Feature columns */
+    .oc-features-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.75rem;
+      margin-top: 0;
+    }
+    .oc-feature-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      min-height: 2rem;
+    }
+    .oc-feature-col.is-empty::after {
+      content: 'None assigned';
+      display: block;
+      color: #94A3B8;
+      font-size: 0.75rem;
+      font-style: italic;
+      text-align: center;
+      padding: 0.75rem 0.4rem;
+      border: 1.5px dashed #CBD5E1;
+      border-radius: var(--radius);
+    }
+
+    /* Feature cards */
+    .oc-feature-card {
+      border-radius: 6px;
+      padding: 0.45rem 0.6rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+      text-align: center;
+      border: 1.5px solid;
+      will-change: transform;
+    }
+    .oc-feature-card.geo {
+      background: var(--geo-light);
+      border-color: var(--geo-border);
+      color: var(--geo-text);
+    }
+    .oc-feature-card.mkt {
+      background: var(--mkt-light);
+      border-color: var(--mkt-border);
+      color: var(--mkt-text);
+    }
+    .oc-feature-card.cap {
+      background: var(--cap-light);
+      border-color: var(--cap-border);
+      color: var(--cap-text);
+    }
+
+    /* Spacer rows that grow with SVG connectors */
+    .oc-spacer { height: 48px; }
+
+    /* Screen reader only */
+    .sr-only {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Operating Model Axis Tool</h1>
+  <p>Assign each operating model feature to a primary axis using the sliders — the diagram updates live.</p>
+</header>
+
+<main>
+
+  <!-- LEFT: Sliders -->
+  <section class="sliders-panel" aria-label="Feature configuration">
+    <h2>Configure Features</h2>
+    <!-- Slider blocks injected by JS -->
+  </section>
+
+  <!-- RIGHT: Org chart -->
+  <section class="orgchart-panel" aria-label="Operating model diagram">
+    <h2>Operating Model Structure</h2>
+    <div class="orgchart" id="orgchart">
+
+      <div class="oc-root-row">
+        <div class="oc-root" id="node-root">Operating Model</div>
+      </div>
+
+      <svg class="oc-svg" id="oc-svg" aria-hidden="true"></svg>
+
+      <div class="oc-spacer" id="spacer-top"></div>
+
+      <div class="oc-axis-row">
+        <div class="oc-axis-node geo" id="node-geo">Geography</div>
+        <div class="oc-axis-node mkt" id="node-mkt">Market</div>
+        <div class="oc-axis-node cap" id="node-cap">Capability</div>
+      </div>
+
+      <div class="oc-spacer" id="spacer-mid"></div>
+
+      <div class="oc-features-row" id="features-row">
+        <div class="oc-feature-col" id="col-geography"></div>
+        <div class="oc-feature-col" id="col-market"></div>
+        <div class="oc-feature-col" id="col-capability"></div>
+      </div>
+
+    </div><!-- /orgchart -->
+  </section>
+
+</main>
+
+<div class="sr-only" id="sr-status" aria-live="polite" aria-atomic="true"></div>
+
+<footer>Drag the sliders left or right to reassign each feature across the three operating model axes.</footer>
+
+<script>
+  const FEATURES = [
+    { key: 'resourceOwnership',  label: 'Resource Ownership' },
+    { key: 'plAccountability',   label: 'P&L Accountability' },
+    { key: 'goToMarket',         label: 'Go-to-Market Approach' },
+    { key: 'recruitment',        label: 'Recruitment' },
+    { key: 'talentDevelopment',  label: 'Talent Development' },
+  ];
+
+  const AXES = {
+    geography:  { label: 'Geography', colClass: 'geo', cssVar: '--geo-primary' },
+    market:     { label: 'Market',    colClass: 'mkt', cssVar: '--mkt-primary' },
+    capability: { label: 'Capability',colClass: 'cap', cssVar: '--cap-primary' },
+  };
+
+  const AXIS_COLORS = {
+    geography:  '#2563EB',
+    market:     '#7C3AED',
+    capability: '#059669',
+  };
+
+  const STATE = {};
+  FEATURES.forEach(f => { STATE[f.key] = 50; });
+
+  function getAxis(value) {
+    if (value <= 33) return 'geography';
+    if (value >= 67) return 'capability';
+    return 'market';
+  }
+
+  /* ── Build slider panel ── */
+  function buildSliders() {
+    const panel = document.querySelector('.sliders-panel');
+    FEATURES.forEach(f => {
+      const wrap = document.createElement('div');
+      wrap.className = 'feature-slider';
+      wrap.innerHTML = `
+        <label class="feature-label" for="slider-${f.key}">${f.label}</label>
+        <div class="slider-wrapper">
+          <div class="zone-labels">
+            <span>Geography</span><span>Market</span><span>Capability</span>
+          </div>
+          <div class="track-bg">
+            <div class="zone-divider zone-divider-left"></div>
+            <div class="zone-divider zone-divider-right"></div>
+            <input
+              type="range"
+              class="axis-slider"
+              id="slider-${f.key}"
+              data-feature="${f.key}"
+              min="0" max="100" value="50"
+              aria-label="${f.label} axis assignment"
+            >
+          </div>
+          <div class="badge-row">
+            <span class="axis-badge" id="badge-${f.key}"></span>
+          </div>
+        </div>
+      `;
+      panel.appendChild(wrap);
+      updateBadge(f.key, 50);
+    });
+  }
+
+  function updateBadge(key, value) {
+    const axis = getAxis(value);
+    const badge = document.getElementById(`badge-${key}`);
+    badge.textContent = AXES[axis].label;
+    badge.style.background = AXIS_COLORS[axis];
+    // clamp so badge doesn't overflow at extremes
+    const pct = Math.min(Math.max(value, 4), 96);
+    badge.style.left = `${pct}%`;
+  }
+
+  /* ── Feature card DOM helpers ── */
+  function createCard(key, axis) {
+    const f = FEATURES.find(f => f.key === key);
+    const el = document.createElement('div');
+    el.className = `oc-feature-card ${AXES[axis].colClass}`;
+    el.dataset.feature = key;
+    el.textContent = f.label;
+    return el;
+  }
+
+  function moveCardWithFlip(cardEl, newParent) {
+    const first = cardEl.getBoundingClientRect();
+    newParent.appendChild(cardEl);
+    const last = cardEl.getBoundingClientRect();
+    const dx = first.left - last.left;
+    const dy = first.top  - last.top;
+
+    cardEl.style.transition = 'none';
+    cardEl.style.transform  = `translate(${dx}px, ${dy}px)`;
+    cardEl.getBoundingClientRect(); // force reflow
+    cardEl.style.transition = `transform ${getComputedStyle(document.documentElement).getPropertyValue('--transition')}`;
+    cardEl.style.transform  = '';
+  }
+
+  /* ── Render org chart ── */
+  function render() {
+    const buckets = { geography: [], market: [], capability: [] };
+    FEATURES.forEach(f => buckets[getAxis(STATE[f.key])].push(f.key));
+
+    ['geography', 'market', 'capability'].forEach(axis => {
+      const col = document.getElementById(`col-${axis}`);
+      const keys = buckets[axis];
+
+      // Remove cards that moved away
+      Array.from(col.querySelectorAll('.oc-feature-card')).forEach(card => {
+        if (!keys.includes(card.dataset.feature)) col.removeChild(card);
+      });
+
+      // Insert/move cards in canonical order
+      keys.forEach((key, i) => {
+        let card = document.querySelector(`.oc-feature-card[data-feature="${key}"]`);
+        if (!card) {
+          card = createCard(key, axis);
+          col.appendChild(card);
+        } else {
+          // Update colour class
+          card.className = `oc-feature-card ${AXES[axis].colClass}`;
+          if (card.parentElement !== col) {
+            moveCardWithFlip(card, col);
+          }
+        }
+        // Maintain canonical order via insertBefore
+        const cards = col.querySelectorAll('.oc-feature-card');
+        const atIndex = Array.from(cards).indexOf(card);
+        if (atIndex !== i) {
+          const ref = cards[i] || null;
+          col.insertBefore(card, ref);
+        }
+      });
+
+      col.classList.toggle('is-empty', keys.length === 0);
+    });
+
+    // Update accessible status
+    const parts = Object.entries(AXES).map(([axis, info]) => {
+      const labels = buckets[axis].map(k => FEATURES.find(f => f.key === k).label);
+      return `${info.label}: ${labels.length ? labels.join(', ') : 'none'}`;
+    });
+    document.getElementById('sr-status').textContent = parts.join('. ');
+
+    requestAnimationFrame(drawConnectors);
+    setTimeout(drawConnectors, 350);
+  }
+
+  /* ── SVG connectors ── */
+  function drawConnectors() {
+    const svg    = document.getElementById('oc-svg');
+    const chart  = document.getElementById('orgchart');
+    const cRect  = chart.getBoundingClientRect();
+    const height = chart.scrollHeight;
+
+    svg.setAttribute('height', height);
+    svg.innerHTML = '';
+
+    function cx(el) {
+      const r = el.getBoundingClientRect();
+      return r.left + r.width / 2 - cRect.left;
+    }
+    function bottom(el) {
+      const r = el.getBoundingClientRect();
+      return { x: cx(el), y: r.bottom - cRect.top };
+    }
+    function top(el) {
+      const r = el.getBoundingClientRect();
+      return { x: cx(el), y: r.top - cRect.top };
+    }
+
+    function path(from, to, color) {
+      const midY = (from.y + to.y) / 2;
+      const d = `M ${from.x} ${from.y} C ${from.x} ${midY}, ${to.x} ${midY}, ${to.x} ${to.y}`;
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      el.setAttribute('d', d);
+      el.setAttribute('stroke', color);
+      el.setAttribute('stroke-width', '2');
+      el.setAttribute('fill', 'none');
+      el.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(el);
+    }
+
+    const root = document.getElementById('node-root');
+    const rb   = bottom(root);
+
+    [
+      ['node-geo', AXIS_COLORS.geography,  'col-geography'],
+      ['node-mkt', AXIS_COLORS.market,     'col-market'],
+      ['node-cap', AXIS_COLORS.capability, 'col-capability'],
+    ].forEach(([nodeId, color, colId]) => {
+      const axisNode = document.getElementById(nodeId);
+      path(rb, top(axisNode), color);
+
+      const col = document.getElementById(colId);
+      const axisBottom = bottom(axisNode);
+      col.querySelectorAll('.oc-feature-card').forEach(card => {
+        path(axisBottom, top(card), color);
+      });
+    });
+  }
+
+  /* ── Wire sliders ── */
+  function wireSliders() {
+    document.querySelectorAll('.axis-slider').forEach(slider => {
+      slider.addEventListener('input', e => {
+        const key   = e.target.dataset.feature;
+        const value = parseInt(e.target.value, 10);
+        STATE[key]  = value;
+        updateBadge(key, value);
+        render();
+      });
+    });
+  }
+
+  /* ── Resize handler ── */
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(drawConnectors, 100);
+  });
+
+  /* ── Init ── */
+  document.addEventListener('DOMContentLoaded', () => {
+    buildSliders();
+    wireSliders();
+    render();
+  });
+</script>
+</body>
+</html>
